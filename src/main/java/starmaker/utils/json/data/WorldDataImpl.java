@@ -25,6 +25,9 @@ public class WorldDataImpl
 	@SerializedName("mapSize")
 	@Expose
 	private double mapSize;
+	@SerializedName("mapSharpness")
+	@Expose
+	private Double mapSharpness;
 	@SerializedName("water_block")
 	@Expose
 	private String waterBlock;
@@ -172,6 +175,22 @@ public class WorldDataImpl
 	public WorldDataImpl withMapSize(double mapSize)
 	{
 		this.mapSize = mapSize;
+		return this;
+	}
+
+	public Double getMapSharpness()
+	{
+		return mapSharpness;
+	}
+
+	public void setMapSharpness(Double mapSharpness)
+	{
+		this.mapSharpness = mapSharpness;
+	}
+
+	public WorldDataImpl withMapSharpness(Double mapSharpness)
+	{
+		this.mapSharpness = mapSharpness;
 		return this;
 	}
 	

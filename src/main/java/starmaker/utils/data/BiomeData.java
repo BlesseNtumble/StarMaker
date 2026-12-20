@@ -13,6 +13,8 @@ public class BiomeData
 	private float persistance, biomesize;
 	private int octaves, height, intquility, watercolor, foliagecolor, grasscolor;
 	private String surface_block, subsurface_block;
+	/** Registry name of a vanilla/modded biome this BiomeData borrows (null == full custom WorldEngine biome). */
+	private String vanillaBiomeName;
 	
 	private List<OreGenData> getOreGenData = new ArrayList<OreGenData>();
 
@@ -89,6 +91,22 @@ public class BiomeData
 		if(structures != null)
 			this.structures = structures;
 		return this;
+	}
+
+	/** Marks this biome as a borrow of an already-registered vanilla/modded biome by its registry name. */
+	public BiomeData setVanillaBiome(String registryName) {
+		this.vanillaBiomeName = registryName;
+		return this;
+	}
+
+	/** Registry name of the borrowed vanilla/modded biome, or null when this is a full custom WorldEngine biome. */
+	public String getVanillaBiome() {
+		return this.vanillaBiomeName;
+	}
+
+	/** True when this biome borrows an existing vanilla/modded biome instead of defining its own terrain. */
+	public boolean isVanilla() {
+		return this.vanillaBiomeName != null;
 	}
 	
 	public float getPersistance() { return this.persistance; }

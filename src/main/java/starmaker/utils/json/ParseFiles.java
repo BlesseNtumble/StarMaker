@@ -90,18 +90,23 @@ public class ParseFiles {
 		Reader reader = new InputStreamReader(file);
 		BiomeImpl impl = MakerUtils.gson.fromJson(reader, BiomeImpl.class);
 
-		int water = Utils.getIntColor(impl.getWaterColor().intX(), impl.getWaterColor().intY(),
-				impl.getWaterColor().intZ());
-		int foliage = Utils.getIntColor(impl.getFoliageColor().intX(), impl.getFoliageColor().intY(),
-				impl.getFoliageColor().intZ());
-		int grass = Utils.getIntColor(impl.getGrassColor().intX(), impl.getGrassColor().intY(),
-				impl.getGrassColor().intZ());
+		int water = 0x808080, foliage = 0x808080, grass = 0x808080;
+		if (impl.getWaterColor() != null)
+			water = Utils.getIntColor(impl.getWaterColor().intX(), impl.getWaterColor().intY(),
+					impl.getWaterColor().intZ());
+		if (impl.getFoliageColor() != null)
+			foliage = Utils.getIntColor(impl.getFoliageColor().intX(), impl.getFoliageColor().intY(),
+					impl.getFoliageColor().intZ());
+		if (impl.getGrassColor() != null)
+			grass = Utils.getIntColor(impl.getGrassColor().intX(), impl.getGrassColor().intY(),
+					impl.getGrassColor().intZ());
 
 		List<OreGenData> oregen = new ArrayList<OreGenData>();
-		for (OreGenImpl data : impl.getOreGenList()) {
-			oregen.add(new OreGenData(data.getOreBlock(), data.getReplacedBlock(), data.getBlockCount(), data.getMinY(),
-					data.getMaxY(), data.getAmountPerChunk()));
-		}
+		if (impl.getOreGenList() != null)
+			for (OreGenImpl data : impl.getOreGenList()) {
+				oregen.add(new OreGenData(data.getOreBlock(), data.getReplacedBlock(), data.getBlockCount(), data.getMinY(),
+						data.getMaxY(), data.getAmountPerChunk()));
+			}
 
 
 		List<GrassGenData> grassgen = new ArrayList<GrassGenData>();
@@ -118,14 +123,19 @@ public class ParseFiles {
 
 		StarMaker.LOG.info("Registered New Biome: %s", name);
 
-		listBiomes.put(name.toLowerCase(),
-				new BiomeData(name, impl.getBiomeSize())
-						.setData(impl.getPersistance(), impl.getHeight(), impl.getOctaves(), impl.getIntquility())
-						.setBlocks(impl.getSurfaceBlock(), impl.getSubsurfaceBlock()).setColors(water, foliage, grass)
-						.setOreGenData(oregen).setGrassGenData(grassgen)
-						.setLakesGenData(lakesgen).setSpawnLists(impl.getCreatureSpawnList(),
-								impl.getMonsterSpawnList(), impl.getWaterCreatureSpawnList())
-						.setStructureList(impl.getStructuresList()));
+		BiomeData biomeData = new BiomeData(name, impl.getBiomeSize())
+					.setData(impl.getPersistance(), impl.getHeight(), impl.getOctaves(), impl.getIntquility())
+					.setBlocks(impl.getSurfaceBlock(), impl.getSubsurfaceBlock()).setColors(water, foliage, grass)
+					.setOreGenData(oregen).setGrassGenData(grassgen)
+					.setLakesGenData(lakesgen).setSpawnLists(impl.getCreatureSpawnList(),
+							impl.getMonsterSpawnList(), impl.getWaterCreatureSpawnList())
+					.setStructureList(impl.getStructuresList());
+
+		// A biome-file may borrow an already-registered vanilla/modded biome instead of defining its own terrain.
+		if(impl.getVanilla() != null)
+			biomeData.setVanillaBiome(impl.getVanilla());
+
+		listBiomes.put(name.toLowerCase(), biomeData);
 
 	}
 
@@ -298,11 +308,12 @@ public class ParseFiles {
 				if (i >= LIMIT_BIOMES)
 					break;
 
-				String biomename = impl.getBiomes().get(i);
+String biomename = impl.getBiomes().get(i);
 				if (listBiomes.containsKey(biomename)) {
 					biomes.add(listBiomes.get(biomename));
+				} else {
+					StarMaker.LOG.warn("Biome '%s' is not a registered preset or vanilla biome-file, skipped!", biomename);
 				}
-
 			}
 
 			WorldDataImpl dataImpl = impl.getWorldData();
@@ -322,6 +333,9 @@ public class ParseFiles {
 					.setRingOnSkyTexture(impl.getRingOnSkyTextureName())
 					.setFuelUsageModificator(dataImpl.getFuelUsageModifier())
 					.setCloudTexture(impl.getCloudTexture());
+
+			if (dataImpl.getMapSharpness() != null)
+				data.setMapSharpness(dataImpl.getMapSharpness());
 
 			id = getAvailableID();
 			regDim(id, data, planet.getWorldProvider(), new TeleportTypeBody());
@@ -444,6 +458,8 @@ public class ParseFiles {
 				String biomename = impl.getBiomes().get(i);
 				if (listBiomes.containsKey(biomename)) {
 					biomes.add(listBiomes.get(biomename));
+				} else {
+					StarMaker.LOG.warn("Biome '%s' is not a registered preset or vanilla biome-file, skipped!", biomename);
 				}
 			}
 
@@ -464,6 +480,9 @@ public class ParseFiles {
 					.setRingOnSkyTexture(impl.getRingOnSkyTextureName())
 					.setFuelUsageModificator(dataImpl.getFuelUsageModifier())
 					.setCloudTexture(impl.getCloudTexture());
+
+			if (dataImpl.getMapSharpness() != null)
+				data.setMapSharpness(dataImpl.getMapSharpness());
 
 			id = getAvailableID();
 			regDim(id, data, moon.getWorldProvider(), new TeleportTypeBody());
@@ -492,7 +511,6 @@ public class ParseFiles {
 			return;
 		}
 
-
 		if(impl.getParentPlanet() == null) {
 			if (!GalaxyRegistry.getRegisteredSolarSystems().containsKey(impl.getParentSystem())
 					&& !impl.getParentSystem().equals("sol"))
@@ -520,7 +538,7 @@ public class ParseFiles {
 				BodiesRegistry.setPlanetData(asteroid, 0F, 0, impl.getGravity(), impl.getSolarRadiation());
 				BodiesRegistry.setProviderData(asteroid, WorldProviderAsteroid.class, dimID, impl.getTier(),
 						ACBiome.ACSpace);
-				asteroid.setAtmosphere(new AtmosphereInfo(false, false, false, impl.getTemperature(), impl.getWind(), 0F));
+				asteroid.setAtmosphere(new AtmosphereInfo(false, false, false, impl.getTemperature(), 0F, 0F));
 
 				asteroid.setRelativeDistanceFromCenter(
 						new ScalableDistance(orbitData.getDistanceFromCenter() + orbitData.getSize(),
@@ -615,7 +633,7 @@ public class ParseFiles {
 				BodiesRegistry.setPlanetData(asteroid, 0F, 0, impl.getGravity(), impl.getSolarRadiation());
 				BodiesRegistry.setProviderData(asteroid, WorldProviderAsteroid.class, dimID, impl.getTier(),
 						ACBiome.ACSpace);
-				asteroid.setAtmosphere(new AtmosphereInfo(false, false, false, impl.getTemperature(), impl.getWind(), 0F));
+				asteroid.setAtmosphere(new AtmosphereInfo(false, false, false, impl.getTemperature(), 0F, 0F));
 
 				asteroid.setRelativeDistanceFromCenter(
 						new ScalableDistance(orbitData.getDistanceFromCenter() + orbitData.getSize(),
@@ -624,8 +642,6 @@ public class ParseFiles {
 				List<String> oregen = new ArrayList<>();
 				for (OreGenImpl ore_gen : impl.getOreGenList())
 					oregen.add(ore_gen.getOreBlock());
-
-
 
 				data.setSkyFogColor(Vec3d.ZERO, Vec3d.ZERO)
 						.setBrightness(impl.getSunBrightness(), impl.getStarBrightness())

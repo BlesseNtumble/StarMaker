@@ -18,6 +18,7 @@ public class DimData
 	private List<BiomeData> getBiomes = new ArrayList<BiomeData>();
 	private float sunBrightness, starBrightness, sun_size, planet_size;
 	private double mapsize;
+	private Double mapSharpness;   // optional: null == use the provider's default (0)
 	private int waterY = 64;
 	private int lander_type = -1;
 	private int cloudHeight;
@@ -47,6 +48,22 @@ public class DimData
 	public DimData setMapSize(double size){
 		this.mapsize = size;
 		return this;
+	}
+
+	/** Optional horizontal sharpness of the biome borders (0 = smooth). Null keeps the provider default. */
+	public DimData setMapSharpness(double sharpness) {
+		this.mapSharpness = sharpness;
+		return this;
+	}
+
+	/** Returns the configured biome-border sharpness, or the fallback (0) when it was not set. */
+	public double getMapSharpness() {
+		return this.mapSharpness == null ? 0.0D : this.mapSharpness.doubleValue();
+	}
+
+	/** True when a sharpness was explicitly configured for this body. */
+	public boolean hasMapSharpness() {
+		return this.mapSharpness != null;
 	}
 
 	public DimData setSkyFogColor(Vec3d sky, Vec3d fog)

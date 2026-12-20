@@ -58,13 +58,15 @@ public class WorldProviderSatellite extends WorldProviderSpaceStation
 			}
 		}
 
+		if (id == -1 || !MakerUtils.bodies.containsKey(id))
+			return null;
+
 		return MakerUtils.bodies.get(id);
 	}
 
 	@Override
 	public CelestialBody getCelestialBody() {
 		if (getDimData() != null) {
-			// StarMaker.debug(StarMaker.bodies.get(this.getDimension()).getBody().getName());
 			return getDimData().getBody();
 		}
 
@@ -103,45 +105,56 @@ public class WorldProviderSatellite extends WorldProviderSpaceStation
 	@Override
 	@SideOnly(Side.CLIENT)
 	public Vector3 getFogColor() {
+		DimData data = getDimData();
+		if (data == null)
+			return new Vector3(0, 0, 0);
+
 		float f = 1.0F - this.getStarBrightness(1.0F);
-		return new Vector3(getDimData().getFogColor().x / 255.0F * f, getDimData().getFogColor().y / 255.0F * f,
-				getDimData().getFogColor().z / 255.0F * f);
+		return new Vector3(data.getFogColor().x / 255.0F * f, data.getFogColor().y / 255.0F * f,
+				data.getFogColor().z / 255.0F * f);
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public Vector3 getSkyColor() {
+		DimData data = getDimData();
+		if (data == null)
+			return new Vector3(0, 0, 0);
+
 		float f = 1.0F - this.getStarBrightness(1.0F);
-		return new Vector3(getDimData().getSkyColor().x / 255.0F * f, getDimData().getSkyColor().y / 255.0F * f,
-				getDimData().getSkyColor().z / 255.0F * f);
+		return new Vector3(data.getSkyColor().x / 255.0F * f, data.getSkyColor().y / 255.0F * f,
+				data.getSkyColor().z / 255.0F * f);
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public float getStarBrightness(float par1) {
+		DimData data = getDimData();
 		float f = this.world.getCelestialAngle(par1);
 		float f1 = 1.0F - (MathHelper.cos(f * ((float) Math.PI * 2F)) * 2.0F + 0.25F);
 		f1 = MathHelper.clamp(f1, 0.0F, 1.0F);
-		return f1 * f1 * 0.5F + getDimData().getStarBrightness();
+		return f1 * f1 * 0.5F + (data != null ? data.getStarBrightness() : 0.0F);
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public float getSunBrightness(float par1) {
+		DimData data = getDimData();
 		float f1 = this.world.getCelestialAngle(1.0F);
 		float f2 = 1.0F - (MathHelper.cos(f1 * 3.1415927F * 2.0F) * 2.0F + 0.2F);
 		f2 = MathHelper.clamp(f2, 0.0F, 1.0F);
 
 		f2 = 1.0F - f2;
 
-		return f2 * getDimData().getSunBrightness();
+		return f2 * (data != null ? data.getSunBrightness() : 0.0F);
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public IRenderHandler getCloudRenderer() {
+		DimData data = getDimData();
 
-		if (getDimData().getCloudColor() == null)
+		if (data == null || data.getCloudColor() == null)
 			return new CloudRenderer();
 
 		if (super.getCloudRenderer() == null) {
@@ -156,12 +169,13 @@ public class WorldProviderSatellite extends WorldProviderSpaceStation
 
 				@Override
 				public Vec3d getCloudColor(float renderPartialTicks) {
+					DimData d = getDimData();
 					float f = this.mc.world.provider.getSunBrightness(1.0F);
+					if (d == null || d.getCloudColor() == null)
+						return new Vec3d(1, 1, 1);
 
-					return new Vec3d(getDimData().getCloudColor().x * f, getDimData().getCloudColor().y * f,
-							getDimData().getCloudColor().z * f);
-
-					// return getDimData().getCloudColor();
+					return new Vec3d(d.getCloudColor().x * f, d.getCloudColor().y * f,
+							d.getCloudColor().z * f);
 				}
 
 				@Override
@@ -178,21 +192,23 @@ public class WorldProviderSatellite extends WorldProviderSpaceStation
 	@Override
 	@SideOnly(Side.CLIENT)
 	public float getCloudHeight() {
-
-		return getDimData().getCloudColor() != null ? getDimData().getCloudHeight() : 0.0F;
+		DimData data = getDimData();
+		return data != null && data.getCloudColor() != null ? data.getCloudHeight() : 0.0F;
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public IRenderHandler getWeatherRenderer() {
-		return new WeatherProviderBody(getDimData());
+		DimData data = getDimData();
+		return new WeatherProviderBody(data != null ? data : new DimData(GalacticraftCore.moonMoon));
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public IRenderHandler getSkyRenderer() {
 		if (super.getSkyRenderer() == null) {
-			this.setSkyRenderer(new SkyProviderBody(getDimData()));
+			DimData data = getDimData();
+			this.setSkyRenderer(new SkyProviderBody(data != null ? data : new DimData(GalacticraftCore.moonMoon)));
 		}
 
 		return super.getSkyRenderer();
@@ -200,7 +216,10 @@ public class WorldProviderSatellite extends WorldProviderSpaceStation
 
 	@Override
 	public boolean canSpaceshipTierPass(int tier) {
-		return tier > ((Satellite)getCelestialBody()).getParentPlanet().getTierRequirement();
+		CelestialBody body = getCelestialBody();
+		if (!(body instanceof Satellite))
+			return false;
+		return tier > ((Satellite) body).getParentPlanet().getTierRequirement();
 	}
 
 	@Override
@@ -215,17 +234,20 @@ public class WorldProviderSatellite extends WorldProviderSpaceStation
 
 	@Override
 	public float getFallDamageModifier() {
-		return getDimData().getFallDamageModifier();
+		DimData data = getDimData();
+		return data != null ? data.getFallDamageModifier() : 0.0F;
 	}
 
 	@Override
 	public double getFuelUsageMultiplier() {
-		return getDimData().getFuelUsageModificator();
+		DimData data = getDimData();
+		return data != null ? data.getFuelUsageModificator() : 1.0F;
 	}
 
 	@Override
 	public float getGravity() {
-		return getDimData().getGravity();
+		DimData data = getDimData();
+		return data != null ? data.getGravity() : 0.0F;
 	}
 
 	@Override
@@ -266,7 +288,10 @@ public class WorldProviderSatellite extends WorldProviderSpaceStation
 
 	@Override
 	public int getPlanetIdToOrbit() {
-		return ((Satellite)getCelestialBody()).getParentPlanet().getDimensionID();
+		CelestialBody body = getCelestialBody();
+		if (!(body instanceof Satellite))
+			return 0;
+		return ((Satellite) body).getParentPlanet().getDimensionID();
 	}
 
 	@Override
@@ -291,6 +316,7 @@ public class WorldProviderSatellite extends WorldProviderSpaceStation
 
 	@Override
 	public long getDayLength() {
-		return getDimData().getDayLenght();
+		DimData data = getDimData();
+		return data != null ? data.getDayLenght() : 24000L;
 	}
 }

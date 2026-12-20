@@ -122,7 +122,7 @@ public class ChunkProviderAsteroid extends ChunkProviderBase
     private static final int GLOWSTONE_CHANCE = 20;
 
     private LinkedList<AsteroidData> largeAsteroids = new LinkedList<AsteroidData>();
-    private static HashSet<BlockVec3> chunksDone = new HashSet<BlockVec3>();
+    private HashSet<BlockVec3> chunksDone = new HashSet<BlockVec3>();
     private int largeAsteroidsLastChunkX;
     private int largeAsteroidsLastChunkZ;
     
@@ -621,7 +621,7 @@ public class ChunkProviderAsteroid extends ChunkProviderBase
     {
         int x = chunkX << 4;
         int z = chunkZ << 4;
-        if (!ChunkProviderAsteroid.chunksDone.add(new BlockVec3(x, 0, z)))
+        if (!this.chunksDone.add(new BlockVec3(x, 0, z)))
         {
             return;
         }
@@ -1015,7 +1015,7 @@ public class ChunkProviderAsteroid extends ChunkProviderBase
         return false;
     }
     
-    public static void reset()
+    public void reset()
     {
         chunksDone.clear();
     }

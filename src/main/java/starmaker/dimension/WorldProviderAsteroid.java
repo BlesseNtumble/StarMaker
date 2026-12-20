@@ -289,16 +289,16 @@ public class WorldProviderAsteroid extends WorldProviderBody {
 			GCLog.debug("Found nearby asteroid at " + target.toString());
 			switch (facing) {
 			case 2:
-				coords.add(0, 0, offset);
+				coords = coords.add(0, 0, offset);
 				break;
 			case 3:
-				coords.add(0, 0, -offset);
+				coords = coords.add(0, 0, -offset);
 				break;
 			case 4:
-				coords.add(offset, 0, 0);
+				coords = coords.add(offset, 0, 0);
 				break;
 			case 5:
-				coords.add(-offset, 0, 0);
+				coords = coords.add(-offset, 0, 0);
 				break;
 			}
 			returnValues.add(coords);

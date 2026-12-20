@@ -19,7 +19,6 @@ import asmodeuscore.core.utils.worldengine.standardcustomgen.WE_OreGen;
 import asmodeuscore.core.utils.worldengine.standardcustomgen.WE_RavineGen;
 import asmodeuscore.core.utils.worldengine.standardcustomgen.WE_TerrainGenerator;
 import micdoodle8.mods.galacticraft.api.galaxies.CelestialBody;
-import micdoodle8.mods.galacticraft.api.galaxies.Moon;
 import micdoodle8.mods.galacticraft.api.galaxies.Planet;
 import micdoodle8.mods.galacticraft.api.vector.Vector3;
 import micdoodle8.mods.galacticraft.api.world.IWeatherProvider;
@@ -54,6 +53,7 @@ import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import starmaker.StarMaker;
 import starmaker.api.ILanderTypeProvider;
 import starmaker.dimension.sky.SkyProviderBody;
 import starmaker.dimension.sky.WeatherProviderBody;
@@ -282,7 +282,7 @@ public class WorldProviderBody extends WE_WorldProviderSpace implements IWeather
 		((WE_ChunkProviderSpace)cp).CRATER_PROB = getDimData().getCrateProb();
 			
 		
-		WE_Biome.setBiomeMap(cp, 1.4D, 4, getDimData().getMapSize(), 1.0D);		
+		WE_Biome.setBiomeMap(cp, 1.4D, 4, getDimData().getMapSize(), 1.0D, getDimData().getMapSharpness());		
 			
 		WE_TerrainGenerator terrainGenerator = new WE_TerrainGenerator(); 
 		terrainGenerator.worldStoneBlock = ParseFiles.getBlock(getDimData().getStoneBlock()); 
@@ -311,9 +311,35 @@ public class WorldProviderBody extends WE_WorldProviderSpace implements IWeather
 			cp.createChunkGen_List.add(rg);
 		}
 			
-		if(getDimData().getBiomes() != null)
+		if(getDimData().getBiomes() != null) {
+			StarMaker.LOG.info("StarMaker genSettings: %d biomes for dim %d", getDimData().getBiomes().size(), getDimension());
 			for(BiomeData biome : getDimData().getBiomes()) {
-	
+
+				// Vanilla/modded biome fallback: borrow an already-registered biome (by its registry name) so its
+				// surface, colours, mobs and decoration are used unchanged while WorldEngine still generates the
+				// terrain. The whole per-biome decoration block below is skipped for borrowed biomes.
+				if(biome.isVanilla()) {
+					Biome vanilla = ForgeRegistries.BIOMES.getValue(new ResourceLocation(biome.getVanillaBiome()));
+					StarMaker.LOG.info("StarMaker vanilla biome '%s' -> %s", biome.getVanillaBiome(), vanilla == null ? "NOT REGISTERED" : vanilla.getBiomeName());
+					if(vanilla == null) {
+						StarMaker.LOG.warn("Biome %s is not registered, skipped!", biome.getVanillaBiome());
+						continue;
+					}
+					WE_Biome vb = WE_Biome.fromVanillaBiome(
+							vanilla,
+							-biome.getBiomeSize() - 0.5D, biome.getBiomeSize(),  // same map range as custom WE_BaseBiome biomes
+							1.0D, 4,                                          // terrain noise persistence/octaves
+							280.0D, 1.5D,
+							biome.getHeight() > 0 ? biome.getHeight() : 64,   // surface height (0 in a minimal vanilla file would sink the terrain)
+							16)                                              // interpolate quality
+							.useVanillaContent(terrainGenerator.worldStoneBlock);
+					StarMaker.LOG.info("StarMaker vanilla biome '%s': tileHeight=%d, layers=%d, top=%s, filler=%s",
+							biome.getVanillaBiome(), vb.biomeSurfaceHeight, vb.createChunkGen_InXZ_List.size(),
+							vanilla.topBlock, vanilla.fillerBlock);
+					WE_Biome.addBiomeToGeneration(cp, vb);
+					continue;
+				}
+
 				WE_BiomeLayer layer = new WE_BiomeLayer();		
 				layer.add(ParseFiles.getBlock(biome.getSubsurfaceBlock()), terrainGenerator.worldStoneBlock, -256, 0, -4, -2, true);
 				layer.add(ParseFiles.getBlock(biome.getSurfaceBlock()), ParseFiles.getBlock(biome.getSubsurfaceBlock()), -256, 0, -256, 0, false);
@@ -397,8 +423,11 @@ public class WorldProviderBody extends WE_WorldProviderSpace implements IWeather
 				}
 					
 				WE_Biome.addBiomeToGeneration(cp, b);
-							
+					StarMaker.LOG.info("StarMaker registered custom biome '%s' mapRange=[%s], biomesList.size=%d",
+							b.getBiomeName(), b.biomeMinValueOnMap + ".." + b.biomeMaxValueOnMap, cp.biomesList.size());
+
 			}
+		}
 	}
 
 	@Override

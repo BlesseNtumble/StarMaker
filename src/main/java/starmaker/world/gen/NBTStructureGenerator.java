@@ -34,31 +34,32 @@ public class NBTStructureGenerator implements IWorldGenerator {
 
 		WorldServer server_world = (WorldServer) world;
 
-		int x = chunkX;
-		int z = chunkZ;
-		BlockPos xzPos = new BlockPos(x, 1, z);
-		BlockPos pos = world.getTopSolidOrLiquidBlock(xzPos);
-		//pos = pos.add(random.nextInt(16),0, + random.nextInt(16));
-
 		if(this.settings.getAmountPerChunk() > 0) {
 			for(int i = 0; i < this.settings.getAmountPerChunk(); i++) {
-				generateStructureAt(this.settings.getStructureName(), server_world, random, pos);
+				generateStructureAt(this.settings.getStructureName(), server_world, random, chunkX, chunkZ);
 			}
 		} else if(this.settings.getGenChance() > 0 && this.settings.getGenChance() <= 100) {
 			if(random.nextInt(100) <= this.settings.getGenChance()) {
-				generateStructureAt(this.settings.getStructureName(), server_world, random, pos);
+				generateStructureAt(this.settings.getStructureName(), server_world, random, chunkX, chunkZ);
 			}
 		}
 
 	}
 
-	private void generateStructureAt(String name, WorldServer world, Random random, BlockPos pos) {
+	private void generateStructureAt(String name, WorldServer world, Random random, int chunkX, int chunkZ) {
 		MinecraftServer server = world.getMinecraftServer();
 		ResourceLocation loc = new ResourceLocation(CoreConfig.resourceDomain, name);
 		Template template = MakerUtils.templates.get(server, loc);
-		pos = pos.add(random.nextInt(16), 0, random.nextInt(16));
-		pos = pos.add(this.settings.getOffsetPos().getX(), this.settings.getOffsetPos().getY(), this.settings.getOffsetPos().getZ());
-		//Template template = world.getSaveHandler().getStructureTemplateManager().get(server, loc);
+		//template = world.getSaveHandler().getStructureTemplateManager().get(server, loc);
+		if(template == null)
+			return;
+
+		// chunkX/chunkZ here are block coordinates of the chunk corner (from WE_ChunkProvider.populate).
+		// Pick a column inside the chunk, apply the configured offset, then anchor to the surface of that column.
+		BlockPos pos = new BlockPos(chunkX + random.nextInt(16), 1, chunkZ + random.nextInt(16));
+		pos = pos.add(this.settings.getOffsetPos().getX(), 0, this.settings.getOffsetPos().getZ());
+		pos = world.getTopSolidOrLiquidBlock(pos);
+		pos = pos.add(0, this.settings.getOffsetPos().getY(), 0);
 		PlacementSettings settings = new PlacementSettings();
 
 		if(template != null) {
@@ -67,6 +68,9 @@ public class NBTStructureGenerator implements IWorldGenerator {
 			for(int x = 0; x < size.getX(); x++)
 				for(int y = 0; y < size.getY(); y++)
 					for(int z = 0; z < size.getZ(); z++) {
+
+						if(y == 0 && this.settings.getIgnoreAir())
+							continue; // Ground plane rests on terrain, skip obstruction check
 
 						BlockPos checkPos = pos.add(Template.transformedBlockPos(settings, new BlockPos(x, y, z)));
 						IBlockState checkState = world.getBlockState(checkPos);
