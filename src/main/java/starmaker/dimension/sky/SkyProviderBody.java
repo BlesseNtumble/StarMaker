@@ -50,21 +50,26 @@ public class SkyProviderBody extends SkyProviderBase {
     }
     if (this.data.getBody() instanceof Moon) {
       Planet parent = ((Moon) this.data.getBody()).getParentPlanet();
+      DimData parentData = (DimData) MakerUtils.bodies.get(Integer.valueOf(parent.getDimensionID()));
+      if (parentData == null)
+        parentData = (DimData) MakerUtils.unreachable_bodies.get(parent);
+
       float s = (((Moon) this.data.getBody()).getRelativeDistanceFromCenter()).scaledDistance;
       s = getMaxDistance() - s * 0.5F * this.data.getPlanetSize();
       float speed = ((Moon) this.data.getBody()).getRelativeOrbitTime();
       float x = this.mc.world.getCelestialAngle(ticks) * -360.0F / 10.0F;
       float y = this.mc.world.getCelestialAngle(ticks) * 360.0F + 120.0F;
-      if(this.data.getTidallyLocked()) {
-        x = (float)this.getDayLength() * -360.0F / 10.0F;
-        y = (float)this.getDayLength() * 360.0F + 120.0F;
+      if (this.data.getTidallyLocked()) {
+        x = (float) this.getDayLength() * -360.0F / 10.0F;
+        y = (float) this.getDayLength() * 360.0F + 120.0F;
+      }
+      BodiesData data = BodiesRegistry.getData((CelestialBody) parent);
+      if (data != null && data.getType() == IAdvancedSpace.TypeBody.STAR) {
+        s *= 5.0F * this.data.getSunSize();
       }
       renderImage(parent.getBodyIcon(), x, y, 0.0F, s, 1.0F);
-      DimData parentData = (DimData) MakerUtils.bodies.get(Integer.valueOf(parent.getDimensionID()));
       GL11.glPushMatrix();
       float f = 0.9F;
-      if (parentData == null)
-        parentData = (DimData) MakerUtils.unreachable_bodies.get(parent);
 
       if (enableRenderPlanet()) {
         ResourceLocation RingTexture = null;
@@ -72,7 +77,7 @@ public class SkyProviderBody extends SkyProviderBase {
         boolean ringHaumea = false;
         if (parentData != null && parentData.getRingOnMapTexture() != null) {
           RingTexture = parentData.getRingOnMapTexture();
-          if (RingTexture.getResourcePath().contains("_alternative")) {
+          if (RingTexture.getPath().contains("_alternative")) {
             ringAlt = true;
           }
         }
@@ -103,7 +108,6 @@ public class SkyProviderBody extends SkyProviderBase {
           renderImage(RingTexture, x, y, 0.0F, tempSize * s, 1.0F);
         }
       }
-
       if (parentData != null && parentData.getSkyColor() != null)
         renderAtmo(tessellator, x, y, s - 0.4F, new Vec3d((parentData.getSkyColor()).x / 255.0D * f, (parentData.getSkyColor()).y / 255.0D * f, (parentData.getSkyColor()).z / 255.0D * f));
 
@@ -149,26 +153,30 @@ public class SkyProviderBody extends SkyProviderBase {
     //}
     int i = 0;
     for (Planet planet : GalaxyRegistry.getPlanetsForSolarSystem(getSolarSystem())) {
-      BodiesData data = BodiesRegistry.getData((CelestialBody) planet);
-      if (data != null && data.getType() == IAdvancedSpace.TypeBody.STAR) {
-        float distance = (planet.getRelativeDistanceFromCenter()).scaledDistance;
-        distance *= 40.0F;
-        if (planet.getPhaseShift() < 0.0F && planet.getPhaseShift() > Math.PI)
-          distance *= -1.0F;
-        GL11.glPushMatrix();
-        GL11.glEnable(3042);
-        GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
-        GL11.glRotatef((5 - 8 * i), 1.0F, 0.0F, 0.0F);
-        GL11.glRotatef((20 - 12 * i) + distance, 0.0F, 0.0F, 1.0F);
-        renderSunAura(tessellator, 3.0F + planet.getRelativeSize(), 0.7F, data.getStarColor());
-        GL11.glDisable(3042);
-        GL11.glPopMatrix();
-        renderImage(planet.getBodyIcon(), -90.0F, 185.0F - (8 * i), (-20 + 12 * i) - distance, 1.0F + planet.getRelativeSize());
-        i += 2;
-      }
-
       for (Moon planetMoon : GalaxyRegistry.getMoonsForPlanet(planet)) {
+        BodiesData data = BodiesRegistry.getData((CelestialBody) planet);
         BodiesData moonData = BodiesRegistry.getData((CelestialBody) planetMoon);
+        if (data != null && data.getType() == IAdvancedSpace.TypeBody.STAR) {
+          if (this.data.getBody() instanceof Moon && (planetMoon.getParentPlanet().equals(((Moon) this.data.getBody()).getParentPlanet()))) {}
+            // I don't know how else to do this...
+          else {
+            float distance = (planet.getRelativeDistanceFromCenter()).scaledDistance;
+            distance *= 40.0F;
+            if (planet.getPhaseShift() < 0.0F && planet.getPhaseShift() > Math.PI)
+              distance *= -1.0F;
+            GL11.glPushMatrix();
+            GL11.glEnable(3042);
+            GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
+            GL11.glRotatef((5 - 8 * i), 1.0F, 0.0F, 0.0F);
+            GL11.glRotatef((20 - 12 * i) + distance, 0.0F, 0.0F, 1.0F);
+            //renderSunAura(tessellator, 3.0F + planet.getRelativeSize(), 0.7F, data.getStarColor());
+            GL11.glDisable(3042);
+            GL11.glPopMatrix();
+
+            renderImage(planet.getBodyIcon(), -90.0F, 185.0F - (8 * i), (-20 + 12 * i) - distance, getStar().getRelativeSize() / (getMaxDistance() - distance) * this.data.getSunSize());
+            i += 2;
+          }
+        }
         if (moonData != null && moonData.getType() == IAdvancedSpace.TypeBody.MOON) {
           if (this.data.getBody() instanceof Moon) {
             if (planetMoon.getParentPlanet().equals(((Moon) this.data.getBody()).getParentPlanet()) && planetMoon != this.data.getBody()) {
@@ -207,7 +215,7 @@ public class SkyProviderBody extends SkyProviderBase {
             }
           }
         }
-        for (Satellite planetSatellite : GalaxyRegistry.getSatellites()) {
+        for (Satellite planetSatellite : GalaxyRegistry.getSatellitesForCelestialBody(planet)) {
           BodiesData satelliteData = BodiesRegistry.getData((CelestialBody) planetSatellite);
           if (satelliteData != null && satelliteData.getType() == IAdvancedSpace.TypeBody.SATELLITE) {
             if (this.data.getBody() instanceof Satellite) {

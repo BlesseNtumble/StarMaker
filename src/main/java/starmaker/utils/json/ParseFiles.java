@@ -13,7 +13,6 @@ import asmodeuscore.core.prefab.celestialbody.ExPlanet;
 import asmodeuscore.core.utils.ACCompatibilityManager;
 import asmodeuscore.core.utils.Utils;
 import com.google.common.collect.Lists;
-import galaxyspace.core.GSItems;
 import galaxyspace.systems.SolarSystem.SolarSystemBodies;
 import micdoodle8.mods.galacticraft.api.GalacticraftRegistry;
 import micdoodle8.mods.galacticraft.api.galaxies.*;
@@ -181,6 +180,10 @@ public class ParseFiles {
 		if (star_class == StarType.BLACKHOLE)
 			icon = new ResourceLocation(StarMaker.ASSET_PREFIX, "textures/gui/celestialbodies/blackhole.png");
 
+		if (first_star.getSunTextureName() != null)
+			icon = new ResourceLocation(CoreConfig.resourceDomain,
+					"textures/" + first_star.getSunTextureName() + ".png");
+
 		SolarSystem system = BodiesRegistry.registerSolarSystem(StarMaker.ASSET_PREFIX, name,
 				BodiesRegistry.getGalaxy(galaxy), new Vector3(posX, posY, 0.0F), first_star.getName(),
 				first_star.getStarSize(), icon);
@@ -229,6 +232,10 @@ public class ParseFiles {
 			if (star_color != null)
 				icon = new ResourceLocation(AsmodeusCore.ASSET_PREFIX,
 						"textures/gui/celestialbodies/" + star_color.name().toLowerCase() + ".png");
+
+			if (star_data.getSunTextureName() != null)
+				icon = new ResourceLocation(CoreConfig.resourceDomain,
+						"textures/" + star_data.getSunTextureName() + ".png");
 
 			float distance = star_data.getDistanceFromCenter() != null ? star_data.getDistanceFromCenter() : 0.3F * i;
 
@@ -768,8 +775,6 @@ String biomename = impl.getBiomes().get(i);
 		spaceStationRequirements.put("ingotCopper", 64);
 		spaceStationRequirements.put(new ItemStack(GCItems.basicItem, 1, ItemBasic.WAFER_ADVANCED), 1);
 		spaceStationRequirements.put(Items.IRON_INGOT, 24);
-		spaceStationRequirements.put(new ItemStack(GSItems.HDP, 1, 0), 10);
-		spaceStationRequirements.put(new ItemStack(GSItems.BASIC, 1, 6), 10);
 		GalacticraftRegistry.registerSpaceStation(
 				new SpaceStationType(id, planet.getDimensionID(), new SpaceStationRecipe(spaceStationRequirements)));
 
